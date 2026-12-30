@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/netip"
 	"os"
-	"os/exec"
 	"reflect"
 	"runtime"
 	"slices"
@@ -532,10 +531,10 @@ func engineOffers(tool, option string) bool {
 	if engineUsage.tool != tool {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, tool, "--help")
+		cmd := newEngineCommand(ctx, tool, "--help")
 		cmd.Env = engineEnv(os.TempDir())
 		cmd.WaitDelay = 5 * time.Second
-		configureKill(cmd)
+		configureKill(cmd.Cmd)
 		text, _ := cmd.CombinedOutput()
 		engineUsage.tool, engineUsage.text = tool, text
 	}

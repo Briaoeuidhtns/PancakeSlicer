@@ -8,19 +8,18 @@ import (
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 )
 
 func (c *Config) runToolIn(ctx context.Context, dir string, args ...string) error {
-	cmd := exec.CommandContext(ctx, c.Tool, args...)
+	cmd := newEngineCommand(ctx, c.Tool, args...)
 	cmd.Dir = dir
 	cmd.Env = engineEnv(dir)
-	if err := c.limitJobMemory(cmd); err != nil {
+	if err := c.limitJobMemory(cmd.Cmd); err != nil {
 		return err
 	}
-	configureJobProcess(cmd)
+	configureJobProcess(cmd.Cmd)
 	var out bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &out
 	err := withThreads(c.live().SliceThreads, cmd.Start)

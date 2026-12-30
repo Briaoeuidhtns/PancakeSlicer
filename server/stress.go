@@ -92,14 +92,14 @@ func (s *Server) inspectStress(w http.ResponseWriter, r *http.Request) {
 	}
 	defer os.RemoveAll(dir)
 	number := func(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
-	cmd := exec.CommandContext(ctx, s.cfg.Tool, "--inspect-frd", s.blobs.path(req.SHA256),
+	cmd := newEngineCommand(ctx, s.cfg.Tool, "--inspect-frd", s.blobs.path(req.SHA256),
 		"--stress-threshold", number(req.Threshold), "--stress-tension-ratio", number(req.TensionRatio))
 	cmd.Dir, cmd.Env = dir, engineEnv(dir)
-	if err := s.cfg.limitJobMemory(cmd); err != nil {
+	if err := s.cfg.limitJobMemory(cmd.Cmd); err != nil {
 		fail(w, 500, "http_internal", err.Error())
 		return
 	}
-	configureJobProcess(cmd)
+	configureJobProcess(cmd.Cmd)
 	cmd.WaitDelay = 5 * time.Second
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
@@ -109,7 +109,7 @@ func (s *Server) inspectStress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var exit *exec.ExitError
-	if err != nil && !errors.As(err, &exit) {
+	if err != nil && !errors.As(err, &exit) && cmd.exitCode() < 0 {
 		fail(w, 500, "http_internal", sanitizeToolError(err))
 		return
 	}

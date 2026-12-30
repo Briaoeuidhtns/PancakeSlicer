@@ -15,7 +15,6 @@ import (
 	"mime"
 	"net/http"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -753,9 +752,9 @@ func (s *Server) embossFonts(w http.ResponseWriter, r *http.Request) {
 	if fonts == nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, s.cfg.Tool, "--emboss-fonts", "--profiles", filepath.Join(s.cfg.Resources, "profiles"))
+		cmd := newEngineCommand(ctx, s.cfg.Tool, "--emboss-fonts", "--profiles", filepath.Join(s.cfg.Resources, "profiles"))
 		cmd.Env = engineEnv(os.TempDir())
-		configureKill(cmd)
+		configureKill(cmd.Cmd)
 		cmd.WaitDelay = 5 * time.Second
 		var out []byte
 		out, err = cmd.Output()

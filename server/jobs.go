@@ -1171,11 +1171,11 @@ func (m *JobManager) runEngine(ctx context.Context, j *Job, args []string, onOut
 	}
 	cmd.Dir = j.Dir
 	cmd.Env = engineEnv(filepath.Join(j.Dir, "tmp"))
-	if err := m.cfg.limitJobMemory(cmd); err != nil {
+	if err := m.cfg.limitJobMemory(cmd.Cmd); err != nil {
 		j.failWith("slice_setup_failed", err.Error())
 		return engineNotStarted, err
 	}
-	configureJobProcess(cmd)
+	configureJobProcess(cmd.Cmd)
 	cmd.WaitDelay = 5 * time.Second
 	stdout, stderr := newSpool(), newSpool()
 	defer stdout.Close()
@@ -1194,7 +1194,7 @@ func (m *JobManager) runEngine(ctx context.Context, j *Job, args []string, onOut
 		return engineNotStarted, err
 	}
 	if j.speculative() {
-		lowerPriority(cmd)
+		lowerPriority(cmd.Cmd)
 	}
 	var readers sync.WaitGroup
 	readers.Add(2)
@@ -1207,7 +1207,7 @@ func (m *JobManager) runEngine(ctx context.Context, j *Job, args []string, onOut
 	stdout.Close()
 	stderr.Close()
 	readers.Wait()
-	return cmd.ProcessState.ExitCode(), waitErr
+	return cmd.exitCode(), waitErr
 }
 
 func overlayOutput(output string) bool {

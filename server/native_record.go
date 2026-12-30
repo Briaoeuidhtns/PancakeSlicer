@@ -9,7 +9,6 @@ import (
 	"io"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -443,7 +442,7 @@ func (j *Job) morphClearance(c Config) clearanceVerdict {
 		defer done()
 		ctx, cancel := context.WithTimeout(context.Background(), verifierTimeout)
 		defer cancel()
-		cmd := exec.CommandContext(ctx, c.Tool, "--verify-gcode", gcode, "--profiles", filepath.Join(c.Resources, "profiles"))
+		cmd := newEngineCommand(ctx, c.Tool, "--verify-gcode", gcode, "--profiles", filepath.Join(c.Resources, "profiles"))
 		cmd.Env = engineEnv(os.TempDir())
 		out, err := cmd.Output()
 		v := clearanceVerdict{}

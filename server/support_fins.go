@@ -8,10 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -80,31 +77,13 @@ func supportFinsProcessError(stderr *supportFinsOutput, fallback string) string 
 func (m *JobManager) runSupportFins(parent context.Context, j *Job) {
 	ctx, cancel := context.WithTimeout(parent, supportFinsTimeout)
 	defer cancel()
-	if m.cfg.SupportFinsNode == "" || m.cfg.SupportFinsCLI == "" {
-		supportFinsFailure(j, "support_fins_unavailable", "is not available in this server installation.")
-		return
-	}
 	input := filepath.Join(j.Dir, "input", j.Request.Files[0])
 	output := j.OutputPath("stl")
-	args := []string{
-		"--max-old-space-size=384", m.cfg.SupportFinsCLI,
-		input, "-o", output,
-		"--fins-only", "--json",
-		"--nozzle", strconv.FormatFloat(j.Request.SupportFinsNozzle, 'f', -1, 64),
-		"--layer-height", strconv.FormatFloat(j.Request.SupportFinsLayer, 'f', -1, 64),
+	cmd := m.supportFinsCommand(ctx, j, input, output)
+	if cmd == nil {
+		return
 	}
-	j.log("server", "support-fins-node "+quoteArgs(args))
-	cmd := exec.CommandContext(ctx, m.cfg.SupportFinsNode, args...)
 	cmd.Dir = j.Dir
-	cmd.Env = append(engineEnv(filepath.Join(j.Dir, "tmp")), "ELECTRON_RUN_AS_NODE=1")
-	if runtime.GOOS == "linux" && !m.cfg.SupportFinsElectron {
-		if err := limitProcessMemory(cmd, supportFinsMemoryMB, supportFinsFileMB); err != nil {
-			supportFinsFailure(j, "support_fins_setup_failed", "could not limit its helper process: "+sanitizeToolError(err))
-			return
-		}
-	}
-	configureJobProcess(cmd)
-	cmd.WaitDelay = 5 * time.Second
 	stdout := &supportFinsOutput{max: supportFinsStdoutMax}
 	stderr := &supportFinsOutput{max: supportFinsStderrMax}
 	cmd.Stdout = stdout
@@ -125,7 +104,7 @@ func (m *JobManager) runSupportFins(parent context.Context, j *Job) {
 		return
 	}
 	waitErr := cmd.Wait()
-	code := cmd.ProcessState.ExitCode()
+	code := cmd.exitCode()
 	j.mu.Lock()
 	j.exitCode = &code
 	j.mu.Unlock()

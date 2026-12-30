@@ -1,13 +1,12 @@
 package main
 
 import (
-	"errors"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -31,9 +30,9 @@ func toolDump(c Config, args ...string) ([]byte, error) {
 	args = append(args, path, "--profiles", filepath.Join(c.Resources, "profiles"), "--datadir", filepath.Join(dir, "data"))
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, c.Tool, args...)
+	cmd := newEngineCommand(ctx, c.Tool, args...)
 	cmd.Env = engineEnv(dir)
-	configureKill(cmd)
+	configureKill(cmd.Cmd)
 	cmd.WaitDelay = 5 * time.Second
 	if output, err := cmd.CombinedOutput(); err != nil {
 		return nil, fmt.Errorf("tool catalog: %w: %.1000s", err, output)
