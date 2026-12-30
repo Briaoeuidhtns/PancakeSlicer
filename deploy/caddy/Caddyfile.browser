@@ -1,0 +1,12 @@
+{
+	admin off
+}
+
+{$PANCAKE_DOMAIN:http://127.0.0.1:6868} {
+	root * {$PANCAKE_STATIC}
+	header {
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Embedder-Policy require-corp
+	}
+	file_server
+}

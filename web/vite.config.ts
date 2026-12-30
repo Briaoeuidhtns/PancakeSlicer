@@ -15,7 +15,24 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig(({ mode, command }) => ({
   base: command === 'build' ? './' : '/',
-  plugins: [...(mode === 'demo' ? [demoBuild()] : []), devServiceWorkerReset(), devCompression(), devBuildSwitch(), devStartup(), buildStartup(), react(), orcaAssets(), optionAssets(), bambuChecks(), bundleReport(), licenceNotices(), ...(mode === 'demo' ? [] : [buildCompression()])],
+  plugins: [
+    mode === 'demo' && demoBuild(),
+    mode === 'browser' && {
+      name: 'browser-entry',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: (html) => html.replace(/\s*<link rel="preload" href="\.?\/api\/[^>]+>/g, '')
+          .replace('/src/bootstrap.ts', '/src/browser/bootstrap.ts'),
+      },
+    },
+    devServiceWorkerReset(), devCompression(), devBuildSwitch(), devStartup(), buildStartup(), react(),
+    orcaAssets(), optionAssets(), bambuChecks(), bundleReport(), licenceNotices(),
+    mode !== 'demo' && mode !== 'browser' && buildCompression(),
+  ],
+  preview: mode === 'browser' ? {
+    proxy: {},
+    headers: { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' },
+  } : undefined,
   worker: { format: 'es', plugins: () => [...(mode === 'demo' ? [demoBuild()] : []), optionAssets(false), licenceNotices(false)] },
   server: {
     port: 20120,
@@ -34,7 +51,7 @@ export default defineConfig(({ mode, command }) => ({
     },
   },
   build: {
-    outDir: mode === 'demo' ? 'dist-demo' : 'dist',
+    outDir: mode === 'browser' ? 'dist-browser' : mode === 'demo' ? 'dist-demo' : 'dist',
     target: ['chrome109', 'edge109', 'firefox115', 'safari16.4'],
     cssTarget: ['chrome109', 'edge109', 'firefox115', 'safari16.4'],
     chunkSizeWarningLimit: 1000,
