@@ -3,7 +3,7 @@ import { appRoot } from '../app-url';
 type PageTab = Exclude<MainTab, 'prepare' | 'preview'>;
 export const pageTab = (tab: MainTab): tab is PageTab => tab !== 'prepare' && tab !== 'preview';
 export type ProjectRoute = { kind: 'blank' } | { kind: PageTab } | { kind: 'project'; id: string } | { kind: 'missing' };
-const hashed = () => location.protocol === 'file:' || import.meta.env.MODE === 'demo';
+const hashed = () => location.protocol === 'file:' || import.meta.env.MODE === 'demo' || import.meta.env.MODE === 'browser';
 const routePath = () => location.pathname.startsWith(appRoot) ? location.pathname.slice(appRoot.length - 1) : location.pathname;
 const pageHref = (path: string) => appRoot + path.slice(1);
 export function currentRoute(): ProjectRoute {

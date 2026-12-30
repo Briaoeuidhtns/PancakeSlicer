@@ -7,7 +7,7 @@ const unregister = () => {
 };
 
 export function registerServiceWorker(): void {
-  if (import.meta.env.MODE === 'demo' || window.orcaDesktop) return;
+  if (import.meta.env.MODE === 'demo' || import.meta.env.MODE === 'browser' || window.orcaDesktop) return;
   if (!('serviceWorker' in navigator) || !window.isSecureContext) return;
   if (import.meta.env.DEV) return unregister();
   const param = new URLSearchParams(location.search).get('sw');
