@@ -5,13 +5,11 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-RESOURCES = ['profiles', 'nonplanar', 'info', 'printers', 'filament_mixing', 'fonts', 'handy_models', 'calib', 'cert', 'flush']
 GLIBC = re.compile(r'(lib(c|m|pthread|dl|rt)\.so|ld-linux)')
 
 spec = importlib.util.spec_from_file_location('stage', ROOT / 'desktop/scripts/stage-ci.py')
@@ -57,10 +55,7 @@ def main():
     else:
         linux_libraries(tool, engine)
 
-    for folder in RESOURCES:
-        shutil.copytree(ROOT / 'engine/resources' / folder, resources / folder)
-    stage.run(tool, '--flatten-catalog', resources / 'catalog', '--profiles', ROOT / 'engine/resources/profiles')
-    stage.run(sys.executable, ROOT / 'desktop/scripts/compact-profiles.py', resources, stdout=subprocess.DEVNULL)
+    stage.stage_resources(tool, resources)
     shutil.copy2(ROOT / 'LICENSE', top / 'LICENSE')
     stage.payload_modes(top, {tool})
 

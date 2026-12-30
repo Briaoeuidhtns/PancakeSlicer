@@ -12,32 +12,9 @@ import sys
 import zipfile
 
 import geometry
+from resource_bundle import digest, resource_identity
 
 ROOT = Path(__file__).resolve().parent
-
-
-def digest(path):
-    with Path(path).open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
-
-
-def resource_digest(root):
-    value = hashlib.sha256()
-    count = 0
-    def visit(directory):
-        nonlocal count
-        for path in sorted(directory.iterdir(), key=lambda item: item.name):
-            if path.is_symlink():
-                raise RuntimeError(f'Resource symlink: {path}')
-            if path.is_dir():
-                visit(path)
-            elif path.is_file():
-                value.update(f'{path.relative_to(root).as_posix()}\0{digest(path)}\n'.encode())
-                count += 1
-            else:
-                raise RuntimeError(f'Nonregular resource: {path}')
-    visit(root)
-    return value.hexdigest(), count
 
 
 def write(path, value):
@@ -148,7 +125,7 @@ def main():
             ap.error('reference must be the qualified Linux/x86_64 output')
         if prior['engine_source_sha'] != args.engine_source:
             ap.error('reference engine source differs')
-    resources_hash, resources_count = resource_digest(args.resources)
+    resources_hash, resources_count = resource_identity(args.resources)
     cases = json.loads((ROOT/'fixtures/cases.json').read_text())
     result = {'schema': 1, 'engine_source_sha': args.engine_source, 'publication_main_sha': args.publication_source,
               'binary_sha256': digest(args.tool), 'resources_sha256': resources_hash, 'resource_file_count': resources_count, 'platform': {'os': {'win32':'windows','darwin':'darwin','linux':'linux'}[sys.platform], 'arch': {'AMD64':'x86_64','x86_64':'x86_64','aarch64':'arm64','arm64':'arm64'}[__import__('platform').machine()]},
@@ -224,7 +201,7 @@ def main():
         except BaseException:
             pool.shutdown(cancel_futures=True)
             raise
-    if digest(args.tool) != result['binary_sha256'] or resource_digest(args.resources)[0] != resources_hash:
+    if digest(args.tool) != result['binary_sha256'] or resource_identity(args.resources)[0] != resources_hash:
         raise RuntimeError('Engine or resources changed during qualification')
     expected_audits = {name for name, case in cases.items() if case['audit_checks']}
     result['audits_passed'] = result['audits'].keys() == expected_audits and all(v['ok'] for v in result['audits'].values())

@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Stage a self-contained desktop payload from this checkout's Release engine."""
 import argparse
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -12,15 +11,12 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'engine/scripts/qualification'))
+from resource_bundle import digest, resource_identity, share_profile_assets, stage_notices, stage_resources
 
 
 def run(*args, **kwargs):
     return subprocess.run([str(a) for a in args], check=True, **kwargs)
-
-
-def digest(path):
-    with path.open('rb') as stream:
-        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def write_json(path, value):
@@ -33,23 +29,6 @@ def payload_modes(root, executables):
             item.chmod(0o755)
         elif item.is_file():
             item.chmod(0o755 if item in executables or item.suffix.lower() in {'.dll', '.dylib', '.so'} else 0o644)
-
-
-def resource_identity(root):
-    h = hashlib.sha256()
-    count = 0
-    def visit(directory):
-        nonlocal count
-        for path in sorted(directory.iterdir(), key=lambda p: p.name):
-            if path.is_symlink():
-                raise RuntimeError(f'Resource symlink: {path}')
-            if path.is_dir():
-                visit(path)
-            else:
-                h.update(f'{path.relative_to(root).as_posix()}\0{digest(path)}\n'.encode())
-                count += 1
-    visit(root)
-    return h.hexdigest(), count
 
 
 def mac_libraries(tool, prefix, engine):
@@ -175,26 +154,10 @@ def main():
             raise RuntimeError('Linux payloads are staged on Linux')
         run('strip', '--strip-unneeded', native)
     resources = engine / 'resources'
-    for name in ['profiles', 'nonplanar', 'info', 'printers', 'filament_mixing', 'fonts', 'handy_models', 'calib', 'cert', 'flush']:
-        shutil.copytree(ROOT / 'engine/resources' / name, resources / name)
     reference = args.reference.resolve()
-    if (reference / 'catalog').is_dir():
-        shutil.copytree(reference / 'catalog', resources / 'catalog')
-    else:
-        run(native, '--flatten-catalog', resources / 'catalog', '--profiles', ROOT / 'engine/resources/profiles')
-    run(sys.executable, ROOT / 'desktop/scripts/compact-profiles.py', resources)
-    shutil.copy2(ROOT / 'LICENSE', web / 'licence.txt')
-    run(sys.executable, ROOT / 'desktop/scripts/bundle-native-notices.py', '--root', ROOT, '--web', web, '--prefix', prefix)
-    duplicate_bytes = 0
-    for asset in (web / 'profiles').rglob('*'):
-        if not asset.is_file() or asset.suffix.lower() not in {'.png', '.stl'}:
-            continue
-        original = resources / 'profiles' / asset.relative_to(web / 'profiles')
-        if not original.is_file() or digest(asset) != digest(original):
-            raise RuntimeError(f'Profile asset has no identical shared resource: {asset}')
-        duplicate_bytes += asset.stat().st_size
-        asset.unlink()
-    print(f'Removed {duplicate_bytes} duplicated profile-asset bytes; served from bundled resources')
+    stage_resources(native, resources, reference)
+    stage_notices(web, prefix)
+    share_profile_assets(web, resources)
     server = engine / ('orca-webapp-server' + suffix)
     env = {**os.environ, 'CGO_ENABLED': '0', 'GOARCH': {'x64': 'amd64', 'arm64': 'arm64'}[args.arch]}
     run('go', 'build', '-trimpath', '-mod=vendor', '-ldflags',
