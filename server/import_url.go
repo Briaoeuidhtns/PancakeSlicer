@@ -21,6 +21,7 @@ import (
 	"os"
 	"path"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -60,7 +61,9 @@ func importURL(raw string) (*url.URL, error) {
 	return u, nil
 }
 
-func urlImportClient() *http.Client {
+var urlImportTransport = nativeURLImportTransport
+
+func nativeURLImportTransport() http.RoundTripper {
 	transport := &http.Transport{TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 20 * time.Second,
 		DisableKeepAlives: true, MaxResponseHeaderBytes: 1 << 20}
 	transport.DialContext = func(ctx context.Context, network, address string) (net.Conn, error) {
@@ -90,7 +93,11 @@ func urlImportClient() *http.Client {
 		}
 		return nil, last
 	}
-	return &http.Client{Transport: transport, Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	return transport
+}
+
+func urlImportClient() *http.Client {
+	return &http.Client{Transport: urlImportTransport(), Timeout: 90 * time.Second, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) > 5 {
 			return importError(422, "Whoa, that link redirects more than five times!")
 		}
@@ -261,6 +268,8 @@ func (s *Server) importFromURL(w http.ResponseWriter, r *http.Request) {
 			fail(w, failure.status, "import_url_refused", failure.message)
 		} else if ctx.Err() != nil {
 			fail(w, 408, "url_download_timed_out")
+		} else if runtime.GOOS == "js" {
+			writeJSON(w, 422, map[string]string{"code": "couldnt_download_model_link", "error": "The browser couldn't fetch this URL. The site must allow cross-origin requests (CORS), and HTTPS pages cannot import an HTTP resource. Download the file and open it locally instead."})
 		} else {
 			fail(w, 422, "couldnt_download_model_link")
 		}
