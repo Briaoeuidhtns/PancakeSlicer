@@ -44,12 +44,17 @@ def build_cli(source, output):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('output', type=Path)
+    parser.add_argument('--browser', action='store_true')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         source = unpack(Path(tmp))
         output = args.output.resolve()
         output.mkdir(parents=True, exist_ok=True)
-        build_cli(source, output)
+        if args.browser:
+            bundle(source, output, Path(__file__).with_name('browser.js').resolve(),
+                   '--alias:support-fins=.', '--format=esm', '--platform=browser', '--target=es2022')
+        else:
+            build_cli(source, output)
         shutil.copyfile(source / 'LICENSE', output / 'LICENSE')
 
 
