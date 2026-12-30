@@ -11,13 +11,17 @@ endif()
 # does `#define fdopen(fd,mode) NULL`, which then clobbers the SDK's real
 # `fdopen` prototype in <stdio.h> and breaks the build. On macOS use the system
 # zlib (already found by find_package(ZLIB) in deps-unix-common) instead.
-if(APPLE)
+if(EMSCRIPTEN)
+    set(_assimp_build_zlib -DASSIMP_BUILD_ZLIB=OFF)
+    set(_assimp_deps DEPENDS dep_ZLIB)
+elseif(APPLE)
     set(_assimp_build_zlib "-DASSIMP_BUILD_ZLIB=OFF")
 else()
     set(_assimp_build_zlib "-DASSIMP_BUILD_ZLIB=ON")
 endif()
 
 orcaslicer_add_cmake_project(Assimp
+    ${_assimp_deps}
     URL ${_assimp_url}
     URL_HASH ${_assimp_hash}
     CMAKE_ARGS

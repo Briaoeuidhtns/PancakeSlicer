@@ -3,6 +3,8 @@
 set(_occt_compiler_args "")
 if ("${DEPS_ARCH}" STREQUAL "arm64" AND CMAKE_CXX_COMPILER_ID STREQUAL Clang)
     set(_occt_compiler_args -DCMAKE_C_COMPILER:STRING=cl -DCMAKE_CXX_COMPILER:STRING=cl)
+elseif (EMSCRIPTEN)
+    set(_occt_compiler_args "-DCMAKE_CXX_FLAGS:STRING=${CMAKE_CXX_FLAGS} -UOCC_CONVERT_SIGNALS")
 endif ()
 
 if(WIN32)
@@ -10,7 +12,6 @@ if(WIN32)
 else()
     set(library_build_type "Static")
 endif()
-
 
 if (IN_GIT_REPO)
     set(OCCT_DIRECTORY_FLAG --directory ${BINARY_DIR_REL}/dep_OCCT-prefix/src/dep_OCCT)

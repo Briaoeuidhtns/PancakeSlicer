@@ -8,6 +8,9 @@ elseif ("${DEPS_ARCH}" STREQUAL "arm64" AND CMAKE_CXX_COMPILER_ID STREQUAL Clang
 else ()
     set(_disable_neon_extension "")
 endif ()
+if(EMSCRIPTEN)
+    set(_wasm_math -DM_LIBRARY:STRING=m)
+endif()
 
 if(APPLE AND IS_CROSS_COMPILE)
 # TODO: check if it doesn't create problem when compiling from arm to x86_64
@@ -44,6 +47,7 @@ set(_patch_step "")
             -DPNG_TESTS=OFF
             -DDISABLE_DEPENDENCY_TRACKING=OFF
             ${_disable_neon_extension}
+            ${_wasm_math}
 )
 endif()
 

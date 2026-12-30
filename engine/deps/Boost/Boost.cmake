@@ -17,6 +17,8 @@ endif ()
 set(_context_impl_line "")
 if (MSVC AND "${DEPS_ARCH}" STREQUAL "arm64")
     set(_context_impl_line "-DBOOST_CONTEXT_IMPLEMENTATION:STRING=winfib")
+elseif (EMSCRIPTEN)
+    set(_context_impl_line "-DBOOST_CONTEXT_IMPLEMENTATION:STRING=ucontext")
 endif ()
 
 set(_options "")
@@ -38,13 +40,24 @@ if (MSVC AND CMAKE_C_COMPILER_ID STREQUAL "Clang")
     endif ()
 endif ()
 
+set(_boost_excluded_libraries "contract|fiber|numpy|stacktrace|wave|test")
+if (EMSCRIPTEN)
+    set(_boost_excluded_libraries "${_boost_excluded_libraries}|cobalt")
+    set(_boost_deps DEPENDS dep_ZLIB)
+    set(_boost_zlib_args
+        "-DZLIB_LIBRARY:FILEPATH=${DESTDIR}/lib/libz.a"
+        "-DZLIB_INCLUDE_DIR:PATH=${DESTDIR}/include")
+endif ()
+
 orcaslicer_add_cmake_project(Boost
     ${_options}
     URL "https://github.com/boostorg/boost/releases/download/boost-1.84.0/boost-1.84.0.tar.gz"
     URL_HASH SHA256=4d27e9efed0f6f152dc28db6430b9d3dfb40c0345da7342eaa5a987dde57bd95
     LIST_SEPARATOR |
+    ${_boost_deps}
     CMAKE_ARGS
-        -DBOOST_EXCLUDE_LIBRARIES:STRING=contract|fiber|numpy|stacktrace|wave|test
+        -DBOOST_EXCLUDE_LIBRARIES:STRING=${_boost_excluded_libraries}
+        ${_boost_zlib_args}
         -DBOOST_LOCALE_ENABLE_ICU:BOOL=OFF # do not link to libicu, breaks compatibility between distros
         -DBUILD_TESTING:BOOL=OFF
         -DBOOST_IOSTREAMS_ENABLE_BZIP2:BOOL=OFF # avoid libbz2 soname differences in AppImage builds

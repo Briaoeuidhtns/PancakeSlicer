@@ -329,6 +329,13 @@ elseif (APPLE)
 elseif (MINGW)
     message(STATUS "Building for MinGW...")
     include("deps-mingw.cmake")
+elseif (EMSCRIPTEN)
+    set(DEP_CMAKE_OPTS
+        "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"
+        "-DCMAKE_C_FLAGS:STRING=${CMAKE_C_FLAGS}"
+        "-DCMAKE_CXX_FLAGS:STRING=${CMAKE_CXX_FLAGS}"
+        "-DCMAKE_FIND_ROOT_PATH:STRING=${DESTDIR}/../.."
+        "-DCMAKE_PREFIX_PATH:STRING=/usr/local")
 else()
     include("deps-linux.cmake")
 endif()
@@ -423,6 +430,7 @@ set(_dep_list
     dep_OCCT
     ${FREETYPE_PKG}
     ${PNG_PKG}
+    ${JPEG_PKG}
     ${ZLIB_PKG}
     ${EXPAT_PKG}
     dep_libnoise

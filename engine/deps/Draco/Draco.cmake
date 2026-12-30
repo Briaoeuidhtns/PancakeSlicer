@@ -3,6 +3,9 @@ if (MSVC AND DEP_DEBUG)
     set(_options "FORWARD_CONFIG")
 endif ()
 
+if(EMSCRIPTEN)
+    set(_draco_wasm -DDRACO_JS_GLUE=OFF)
+endif()
 orcaslicer_add_cmake_project(Draco
     ${_options}
     URL https://github.com/google/draco/archive/refs/tags/1.5.7.zip
@@ -10,4 +13,5 @@ orcaslicer_add_cmake_project(Draco
     CMAKE_ARGS
         # The encoder and decoder tools duplicate draco.lib; see deps-windows.cmake.
         "${DEP_LLD_FORCE_MULTIPLE}"
+        ${_draco_wasm}
 )
