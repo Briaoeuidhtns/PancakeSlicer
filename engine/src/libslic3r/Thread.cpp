@@ -3,6 +3,9 @@
 	#include <boost/nowide/convert.hpp>
 #else
 	#include <pthread.h>
+#ifdef __EMSCRIPTEN__
+	#include <emscripten/threading.h>
+#endif
 #endif
 
 #include <optional>
@@ -153,28 +156,41 @@ std::optional<std::string> get_current_thread_name()
 
 #else
 
+static void name_thread(pthread_t id, const char *name)
+{
+#ifdef __EMSCRIPTEN__
+	emscripten_set_thread_name(id, name);
+#else
+	pthread_setname_np(id, name);
+#endif
+}
+
 bool set_thread_name(std::thread &thread, const char *thread_name)
 {
-   	pthread_setname_np(thread.native_handle(), thread_name);
+	name_thread(thread.native_handle(), thread_name);
 	return true;
 }
 
 bool set_thread_name(boost::thread &thread, const char *thread_name)
 {
-   	pthread_setname_np(thread.native_handle(), thread_name);
+	name_thread(thread.native_handle(), thread_name);
 	return true;
 }
 
 bool set_current_thread_name(const char *thread_name)
 {
-	pthread_setname_np(pthread_self(), thread_name);
+	name_thread(pthread_self(), thread_name);
 	return true;
 }
 
 std::optional<std::string> get_current_thread_name()
 {
+#ifdef __EMSCRIPTEN__
+	return std::nullopt;
+#else
 	char buf[16];
 	return std::string(pthread_getname_np(pthread_self(), buf, 16) == 0 ? buf : "");
+#endif
 }
 
 #endif
@@ -199,6 +215,7 @@ bool is_main_thread_active()
 
 void name_tbb_thread_pool_threads_set_locale()
 {
+#ifndef __EMSCRIPTEN__
 	static bool initialized = false;
 	if (initialized)
 		return;
@@ -248,6 +265,7 @@ void name_tbb_thread_pool_threads_set_locale()
 #endif
     		}
         });
+#endif
 }
 
 }

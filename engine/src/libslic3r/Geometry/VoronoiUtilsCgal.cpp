@@ -10,7 +10,12 @@
 #include <boost/container/small_vector.hpp>
 #include <CGAL/Exact_predicates_exact_constructions_kernel.h>
 #include <CGAL/Arr_segment_traits_2.h>
+#ifdef __EMSCRIPTEN__
+#include <CGAL/Surface_sweep_2.h>
+#include <CGAL/Surface_sweep_2/Intersection_points_visitor.h>
+#else
 #include <CGAL/Surface_sweep_2_algorithms.h>
+#endif
 #include <boost/variant/get.hpp>
 #include <iterator>
 #include <limits>
@@ -160,7 +165,8 @@ inline CGAL::Orientation turn_of(const CGAL_Point &a, const CGAL_Point &b, const
 bool VoronoiUtilsCgal::is_voronoi_diagram_planar_intersection(const VD &voronoi_diagram)
 {
     using CGAL_E_Point   = CGAL::Exact_predicates_exact_constructions_kernel::Point_2;
-    using CGAL_E_Segment = CGAL::Arr_segment_traits_2<CGAL::Exact_predicates_exact_constructions_kernel>::Curve_2;
+    using Traits = CGAL::Arr_segment_traits_2<CGAL::Exact_predicates_exact_constructions_kernel>;
+    using CGAL_E_Segment = Traits::X_monotone_curve_2;
     auto to_cgal_point   = [](const VD::vertex_type &pt) -> CGAL_E_Point { return {pt.x(), pt.y()}; };
 
     assert(std::all_of(voronoi_diagram.edges().cbegin(), voronoi_diagram.edges().cend(),
@@ -186,7 +192,16 @@ bool VoronoiUtilsCgal::is_voronoi_diagram_planar_intersection(const VD &voronoi_
         edge.color(0);
 
     std::vector<CGAL_E_Point> intersections_pt;
+#ifdef __EMSCRIPTEN__
+    auto output = std::back_inserter(intersections_pt);
+    using Visitor = CGAL::Surface_sweep_2::Intersection_points_visitor<Traits, decltype(output)>;
+    Traits traits;
+    Visitor visitor(output, false);
+    CGAL::Surface_sweep_2::Surface_sweep_2<Visitor> sweep(&traits, &visitor);
+    sweep.sweep(segments.begin(), segments.end());
+#else
     CGAL::compute_intersection_points(segments.begin(), segments.end(), std::back_inserter(intersections_pt));
+#endif
     return intersections_pt.empty();
 }
 

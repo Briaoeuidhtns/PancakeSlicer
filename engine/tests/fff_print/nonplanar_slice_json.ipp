@@ -99,7 +99,7 @@ void hash_meshes(Json &meshes)
         const std::string path = meshes[i]["file"].get<std::string>();
         boost::nowide::ifstream in(path, std::ios::binary);
         if (!in) throw std::runtime_error("cannot hash " + path);
-        pending_mesh_hashes.emplace_back(i, std::async(std::launch::async, [path, in = std::move(in)]() mutable { return file_sha1(path, std::move(in)); }));
+        pending_mesh_hashes.emplace_back(i, std::async(SliceLaunch, [path, in = std::move(in)]() mutable { return file_sha1(path, std::move(in)); }));
     }
 }
 

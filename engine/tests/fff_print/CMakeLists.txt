@@ -1,6 +1,16 @@
 add_executable(nonplanar_slice_tool nonplanar_slice_tool.cpp)
 target_compile_definitions(nonplanar_slice_tool PRIVATE CEREAL_RAPIDJSON_NAMESPACE=pancake_catalog_json)
 target_link_libraries(nonplanar_slice_tool test_common libslic3r)
+if(EMSCRIPTEN)
+    set_target_properties(nonplanar_slice_tool PROPERTIES SUFFIX ".mjs")
+    target_link_options(nonplanar_slice_tool PRIVATE
+        -sSTACK_SIZE=8MB -sALLOW_MEMORY_GROWTH=1
+        -sPTHREAD_POOL_SIZE=6 -sPTHREAD_POOL_SIZE_STRICT=2
+        -sMODULARIZE=1 -sEXPORT_ES6=1 -sENVIRONMENT=worker
+        -sFORCE_FILESYSTEM=1 -sEXPORT_NAME=createModule
+        -sEXPORTED_RUNTIME_METHODS=ENV,FS,callMain
+    )
+endif()
 set_property(TARGET nonplanar_slice_tool PROPERTY FOLDER "tests")
 if (PANCAKE_JEMALLOC)
     target_sources(nonplanar_slice_tool PRIVATE jemalloc.c)

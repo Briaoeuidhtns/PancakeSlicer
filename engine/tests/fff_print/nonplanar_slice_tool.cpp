@@ -133,6 +133,9 @@
 #include <vector>
 
 #include <stdio.h>
+#ifdef __EMSCRIPTEN__
+#include <OSD_ThreadPool.hxx>
+#endif
 #include <tbb/global_control.h>
 #include <tbb/parallel_for.h>
 #include <tbb/parallel_for_each.h>
@@ -202,6 +205,12 @@ void RGB2HSV(float r, float g, float b, float *h, float *s, float *v)
 }
 
 namespace {
+
+#ifdef __EMSCRIPTEN__
+constexpr auto SliceLaunch = std::launch::deferred;
+#else
+constexpr auto SliceLaunch = std::launch::async;
+#endif
 
 struct Args
 {
@@ -4074,7 +4083,7 @@ int run_tool(int argc, char **argv, LiveSession *live)
         ScopeGuard datadir_guard(remove_own_datadir);
         set_data_dir(datadir.string());
         set_temporary_dir(datadir.string());
-        std::future<void> heads = std::async(std::launch::async, []() { Nonplanar::HeadLibrary::instance().reload(); });
+        std::future<void> heads = std::async(SliceLaunch, []() { Nonplanar::HeadLibrary::instance().reload(); });
         if (!args.detect_regions.empty() || !args.explode_3mf.empty() || args.text_fonts || !args.mesh_operation.empty() ||
             !args.verify_gcode.empty() || !args.flatten_catalog.empty())
             heads.get();
@@ -4586,7 +4595,7 @@ int run_tool(int argc, char **argv, LiveSession *live)
         const double c_done = process_cpu_seconds();
         std::future<void> preflight;
         if (!args.preflight_json.empty() && !calib_plate)
-            preflight = std::async(std::launch::async, [&args] { write_preflight(args.preflight_json, args.output); });
+            preflight = std::async(SliceLaunch, [&args] { write_preflight(args.preflight_json, args.output); });
         const auto finish_preflight = [&preflight] {
             if (preflight.valid())
                 try {
@@ -4808,7 +4817,7 @@ int run_tool(int argc, char **argv, LiveSession *live)
         }
         std::future<void> moves_written;
         if (!args.moves_out.empty() && args.moves_extended)
-            moves_written = std::async(std::launch::async, [&args, &result = std::as_const(result), statistics = print_statistics_json(print, result)]() {
+            moves_written = std::async(SliceLaunch, [&args, &result = std::as_const(result), statistics = print_statistics_json(print, result)]() {
                 write_moves(args.moves_out, result, args.filaments, statistics, true);
             });
         if (!args.tip_out.empty()) {
@@ -5027,6 +5036,10 @@ int run_tool(int argc, char **argv, LiveSession *live)
 
 int main(int argc, char **argv)
 {
+#ifdef __EMSCRIPTEN__
+    tbb::global_control thread_limit(tbb::global_control::max_allowed_parallelism, 4);
+    OSD_ThreadPool::DefaultPool(1);
+#endif
 #ifdef _WIN32
     boost::nowide::args utf8_args(argc, argv);
     boost::nowide::nowide_filesystem();

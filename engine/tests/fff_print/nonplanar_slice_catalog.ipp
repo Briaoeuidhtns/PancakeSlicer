@@ -243,7 +243,7 @@ std::shared_future<nlohmann::json> catalog_product(const std::string &catalog, c
     static std::map<std::tuple<std::string, std::string, std::string, std::string>, std::shared_future<nlohmann::json>> loaded;
     auto &product = loaded[{catalog, kind, id, printer}];
     if (!product.valid())
-        product = std::async(std::launch::async, read_catalog_product, catalog, kind, id, printer).share();
+        product = std::async(SliceLaunch, read_catalog_product, catalog, kind, id, printer).share();
     return product;
 }
 
@@ -252,7 +252,7 @@ std::shared_future<CatalogVariant> catalog_variant(const std::string &catalog, c
     static std::map<std::pair<std::string, std::string>, std::shared_future<CatalogVariant>> loaded;
     auto &printer = loaded[{catalog, variant}];
     if (!printer.valid())
-        printer = std::async(std::launch::async, read_catalog_variant, catalog, variant).share();
+        printer = std::async(SliceLaunch, read_catalog_variant, catalog, variant).share();
     return printer;
 }
 

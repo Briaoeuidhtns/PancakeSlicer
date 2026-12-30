@@ -13,6 +13,7 @@ enum class Platform
 	OSX,
 	Linux,
 	BSDUnix,
+	WebAssembly,
 };
 
 enum class PlatformFlavor

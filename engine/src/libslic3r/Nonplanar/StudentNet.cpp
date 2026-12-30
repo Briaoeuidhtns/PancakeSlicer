@@ -258,8 +258,12 @@ std::vector<float> StudentNet::features(const Input &in)
 
 std::vector<float> StudentNet::phi(const Input &in, int threads) const
 {
+#ifdef __EMSCRIPTEN__
+    threads = 1;
+#else
     if (threads <= 0)
         threads = int(std::max(1u, std::thread::hardware_concurrency()));
+#endif
     const int X = int(in.dims[0]), Y = int(in.dims[1]), Z = int(in.dims[2]);
     const int mult = 1 << int(m_width.size());
     const std::vector<float> feat = features(in);

@@ -652,7 +652,8 @@ void WallToolPaths::trace_walls()
     const double wall_add_middle_threshold   = std::clamp(unscaled<double>(this->min_bead_width) / perimeter_extrusion_width, 0.01, 0.99);
     
     const int wall_distribution_count = this->m_params.wall_distribution_count;
-    const size_t max_bead_count = (inset_count < std::numeric_limits<coord_t>::max() / 2) ? 2 * inset_count : std::numeric_limits<coord_t>::max();
+    constexpr size_t bead_limit = std::min<uintmax_t>(std::numeric_limits<size_t>::max(), std::numeric_limits<coord_t>::max());
+    const size_t max_bead_count = inset_count < bead_limit / 2 ? 2 * inset_count : bead_limit;
     const auto beading_strat = BeadingStrategyFactory::makeStrategy
         (
             bead_width_0,

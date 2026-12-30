@@ -55,6 +55,9 @@ void detect_platform()
             }
         }
     }
+#elif defined(__EMSCRIPTEN__)
+    s_platform = Platform::WebAssembly;
+    s_platform_flavor = PlatformFlavor::Generic;
 #elif defined(__linux__)
     BOOST_LOG_TRIVIAL(info) << "Platform: Linux";
 	s_platform 		  = Platform::Linux;
@@ -108,6 +111,8 @@ std::string platform_os_type()
     return "win";
 #elif defined(__APPLE__)
     return "macos";
+#elif defined(__EMSCRIPTEN__)
+    return "js";
 #elif defined(__linux__) || defined(__LINUX__)
     return "linux";
 #else
@@ -123,6 +128,8 @@ std::string platform_architecture()
     return "x86_64";
 #elif defined(__i386__) || defined(__i386) || defined(i386) || defined(_M_IX86)
     return "i386";
+#elif defined(__wasm32__)
+    return "wasm32";
 #else
     return "unknown";
 #endif
@@ -139,6 +146,7 @@ std::string platform_to_string(Platform platform)
         case Platform::OSX          : return "OSX";
         case Platform::Linux        : return "Linux";
         case Platform::BSDUnix      : return "BSDUnix";
+        case Platform::WebAssembly  : return "WebAssembly";
     }
     assert(false);
     return "";

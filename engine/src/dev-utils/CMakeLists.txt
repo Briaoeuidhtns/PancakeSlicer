@@ -1,7 +1,7 @@
 
 option(SLIC3R_ENC_CHECK "Verify encoding of source files" 1)
 
-if (IS_CROSS_COMPILE)
+if (IS_CROSS_COMPILE OR EMSCRIPTEN)
     set(SLIC3R_ENC_CHECK OFF CACHE BOOL "" FORCE)
 endif ()
 

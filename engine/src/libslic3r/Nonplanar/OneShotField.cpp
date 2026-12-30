@@ -36,8 +36,10 @@
 #include <boost/filesystem/path.hpp>
 #include <boost/filesystem/operations.hpp>
 #include <boost/log/trivial.hpp>
+#ifndef __EMSCRIPTEN__
 #include <boost/process/child.hpp>
 #include <boost/process/io.hpp>
+#endif
 #include <math.h>
 #include <ios>
 #include <functional>
@@ -275,6 +277,9 @@ std::string meters_text(const Meters &m) { return Slic3r::format("PART %1$.1f mm
 
 std::string external_field(const std::string &object_name, const std::string &command)
 {
+#ifdef __EMSCRIPTEN__
+    throw Slic3r::RuntimeError("NP_ONESHOT_FIELD_SOLVER requires an external process and is unavailable in a browser.");
+#else
     static std::mutex                         mutex;
     static std::map<std::string, std::string> done;
     std::lock_guard<std::mutex>               lock(mutex);
@@ -313,6 +318,7 @@ std::string external_field(const std::string &object_name, const std::string &co
         BOOST_LOG_TRIVIAL(warning) << "One-shot field " << object_name << ": NP_ONESHOT_FIELD_SOLVER not run, no offer: " << ex.what();
     }
     return result;
+#endif
 }
 
 std::string student_model()
