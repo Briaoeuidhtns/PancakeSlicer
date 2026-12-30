@@ -145,6 +145,9 @@ def main():
         parser.error('--native requires Linux')
     if args.reference_only and (args.os, args.arch) != ('linux', 'x64'):
         parser.error('--reference-only requires Linux x64')
+    fins = ROOT / 'web/dist/support-fins'
+    if not args.reference_only and not (fins / 'support-fins.mjs').is_file():
+        parser.error('Run npm --prefix web run build:package before staging the application')
     tool = args.tool.resolve()
     build = ROOT / 'desktop/build'
     build.mkdir(parents=True, exist_ok=True)
@@ -155,7 +158,7 @@ def main():
     web = build / 'web'
     if web.exists():
         shutil.rmtree(web)
-    shutil.copytree(ROOT / 'web/dist', web, ignore=shutil.ignore_patterns('*.map', '*.pdb', '*.d.ts', 'bundle-report.json'))
+    shutil.copytree(ROOT / 'web/dist', web, ignore=shutil.ignore_patterns('*.map', '*.pdb', '*.d.ts', 'bundle-report.json', 'support-fins'))
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     engine_source = args.engine_source
     suffix = '.exe' if args.os == 'win' else ''
@@ -215,7 +218,8 @@ def main():
         run('go', 'build', '-trimpath', '-ldflags', '-s -w', '-o', guard,
             ROOT / 'desktop/src/server_guard_windows.go', cwd=ROOT / 'server', env=env)
         executables.add(guard)
-    shutil.copytree(ROOT / 'server/support-fins', engine / 'support-fins')
+    if not args.reference_only:
+        shutil.copytree(fins, engine / 'support-fins')
     shutil.copy2(ROOT / 'server/schemas.json', engine / 'schemas.json')
     if args.os == 'mac':
         run('codesign', '--force', '--sign', '-', server)

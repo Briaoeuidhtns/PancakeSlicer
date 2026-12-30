@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:package": "npm run build && python3 ../server/support-fins/build.py dist/support-fins",
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "preview": "vite preview"
   },
