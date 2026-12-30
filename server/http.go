@@ -104,6 +104,7 @@ func newServer(c Config, jobs *JobManager, catalog *resolve.Catalog) (*Server, h
 	healthProbe := jobs.cfg.NativeHealth
 	mux := newRouteTable()
 	s.routes = mux
+	registerBrowserResources(mux, c.Resources)
 	workspace := &workspaceStore{root: filepath.Join(c.DataDir, "workspace")}
 	workspace.register(mux)
 	s.workspace = workspace

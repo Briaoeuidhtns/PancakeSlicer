@@ -272,6 +272,9 @@ func parseConfig(flags *flag.FlagSet, args []string) Config {
 	return c
 }
 
+var initializeEngine = checkEngineBuild
+var serveEmbedded func(http.Handler)
+
 func startService(cfg *Config) (*JobManager, *resolve.Catalog, error) {
 	tokens, err := newTokenStore(cfg.DataDir)
 	if err != nil {
@@ -321,7 +324,7 @@ func startService(cfg *Config) (*JobManager, *resolve.Catalog, error) {
 		catalog, err = loadCatalog(dir)
 		catalogLoaded <- err
 	}(filepath.Join(cfg.Resources, "catalog"))
-	if err := checkEngineBuild(cfg, func(c *Config) (err error) {
+	if err := initializeEngine(cfg, func(c *Config) (err error) {
 		if c.Options, err = loadOptions(c); err != nil {
 			return err
 		}
@@ -356,7 +359,7 @@ func main() {
 	}
 	log.SetOutput(io.MultiWriter(os.Stderr, serverLog))
 	cfg := parseConfig(flag.CommandLine, args)
-	if cfg.SourceURL == "" && cfg.SourceArchive == "" {
+	if cfg.SourceURL == "" && cfg.SourceArchive == "" && (serveEmbedded == nil || sourceSHA256() == "") {
 		log.Printf("WARNING: no Corresponding Source offer configured; operator must set ORCA_WEB_SOURCE_URL or ORCA_WEB_SOURCE_ARCHIVE (AGPL-3.0 section 13)")
 	}
 	if cfg.SourceArchive != "" {
@@ -366,9 +369,13 @@ func main() {
 			file.Close()
 		}
 	}
-	listener, err := net.Listen("tcp", cfg.Listen)
-	if err != nil {
-		log.Fatal(err)
+	var listener net.Listener
+	if serveEmbedded == nil {
+		var err error
+		listener, err = net.Listen("tcp", cfg.Listen)
+		if err != nil {
+			log.Fatal(err)
+		}
 	}
 	if cfg.ShareDir != "" {
 		if st, err := os.Stat(cfg.ShareDir); err != nil || !st.IsDir() {
@@ -382,6 +389,11 @@ func main() {
 	}
 	go recheckEngine(cfg, jobs.cfg.NativeHealth)
 	handler, closePrinters := NewServer(cfg, jobs, catalog)
+	if serveEmbedded != nil {
+		defer closePrinters(context.Background())
+		serveEmbedded(handler)
+		return
+	}
 	srv := &http.Server{Addr: cfg.Listen, Handler: handler, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 10 * time.Second, MaxHeaderBytes: 2 << 20}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

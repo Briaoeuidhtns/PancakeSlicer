@@ -38,7 +38,7 @@ var brotliSlot = make(chan struct{}, 1)
 func cacheResponse(b []byte) *cachedResponse { return precompressedResponse(b, nil, nil) }
 
 func gzippedResponse(b, gzipped []byte) *cachedResponse {
-	if gzipped == nil {
+	if gzipped == nil && runtime.GOOS != "js" {
 		var zipped bytes.Buffer
 		z := gzip.NewWriter(&zipped)
 		z.Write(b)
@@ -50,6 +50,9 @@ func gzippedResponse(b, gzipped []byte) *cachedResponse {
 
 func precompressedResponse(b, gzipped, brotliEncoded []byte) *cachedResponse {
 	c := gzippedResponse(b, gzipped)
+	if runtime.GOOS == "js" {
+		return c
+	}
 	if brotliEncoded != nil {
 		c.brotli.Store(&brotliEncoded)
 		return c

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net/url"
+	"runtime"
 	"runtime/debug"
 	"strings"
 )
@@ -63,7 +64,9 @@ func buildVersion() (revision, version string) {
 func buildAbout(c Config) About {
 	source := c.SourceURL
 	revision, version := buildVersion()
-	if source == "" {
+	if runtime.GOOS == "js" && sourceSHA256() != "" {
+		source = "/runtime/source.tar.gz"
+	} else if source == "" {
 		if file, err := openSourceArchive(c); err == nil {
 			file.Close()
 			source = "/api/source"

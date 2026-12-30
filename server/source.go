@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"runtime"
 	"sync"
 	"time"
 )
@@ -67,6 +68,10 @@ func openSourceArchive(c Config) (*os.File, error) {
 }
 
 func (s *Server) source(w http.ResponseWriter, r *http.Request) {
+	if runtime.GOOS == "js" && sourceSHA256() != "" {
+		http.Redirect(w, r, "/runtime/source.tar.gz", http.StatusTemporaryRedirect)
+		return
+	}
 	file, err := openSourceArchive(s.cfg)
 	if err != nil {
 		status := http.StatusServiceUnavailable
