@@ -91,7 +91,7 @@ NonplanarClearanceModel NonplanarClearanceModel::for_object(const PrintObject &o
     return from_print(object.print()->config(), height);
 }
 
-const NonplanarDeferral::PathPlan* NonplanarDeferral::find(size_t layer_id, size_t source_path_id,
+const NonplanarDeferral::PathPlan* NonplanarDeferral::find(size_t layer_id, uint64_t source_path_id,
                                                            const Polyline3 &polyline3, bool &reversed) const
 {
     if (layer_id >= layers.size() || polyline3.points.size() < 2)
@@ -124,7 +124,7 @@ struct Sample {
     double half_width;
     int    layer;
     int    slot;
-    size_t path_id;
+    uint64_t path_id;
     int    path;
     double s;
     int    group { -1 };
@@ -357,7 +357,7 @@ std::string memo_bytes(const NonplanarPlanMemo &memo)
     for (const auto &layer : plan.layers) {
         put(uint64_t(layer.size()));
         for (const auto &[id, plans] : layer) {
-            put(uint64_t(id));
+            put(id);
             put(uint64_t(plans.size()));
             for (const NonplanarDeferral::PathPlan &p : plans) {
                 for (const Point *pt : { &p.first, &p.second, &p.before_last, &p.last })
@@ -406,7 +406,7 @@ bool memo_from_bytes(const std::string &in, NonplanarPlanMemo &memo)
         for (size_t i = 0; i < ids && ok; ++ i) {
             uint64_t id = 0;
             get(id);
-            std::vector<NonplanarDeferral::PathPlan> &plans = layer[size_t(id)];
+            std::vector<NonplanarDeferral::PathPlan> &plans = layer[id];
             plans.resize(count(4 * sizeof(Point) + sizeof(double) + sizeof(uint64_t)));
             for (NonplanarDeferral::PathPlan &p : plans) {
                 for (Point *pt : { &p.first, &p.second, &p.before_last, &p.last })
@@ -466,8 +466,8 @@ NonplanarDeferral plan_nonplanar_deferral_reusing(const PrintObject &object, con
             same = renumber.emplace(memo->ids[i], ids[i]).first->second == ids[i] && inverse.emplace(ids[i], memo->ids[i]).first->second == memo->ids[i];
         if (same) {
             NonplanarDeferral plan = memo->plan;
-            for (std::map<size_t, std::vector<NonplanarDeferral::PathPlan>> &layer : plan.layers) {
-                std::map<size_t, std::vector<NonplanarDeferral::PathPlan>> renumbered;
+            for (auto &layer : plan.layers) {
+                NonplanarDeferral::LayerPlans renumbered;
                 for (auto &[id, plans] : layer) {
                     const auto it = renumber.find(id);
                     if (it == renumber.end()) { same = false; break; }

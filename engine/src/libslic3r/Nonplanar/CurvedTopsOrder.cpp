@@ -244,7 +244,7 @@ std::vector<ExtrusionPath> order_curved_tops_paths(const std::vector<ExtrusionPa
     if (!paths.empty() && std::all_of(paths.begin(), paths.end(), [](const ExtrusionPath &path) { return path.continuous_top; }))
         return paths;
     struct Ends { Point3 first, last; bool connected = true; };
-    std::map<size_t, Ends> ends;
+    std::map<uint64_t, Ends> ends;
     for (const auto &path : paths)
         if (!path.can_reverse() && path.role() == erExternalPerimeter && path.distance_to_top < .001f && !path.polyline.empty()) {
             const auto [it, inserted] = ends.emplace(path.source_path_id, Ends{path.polyline.points.front(), path.polyline.points.back()});
@@ -253,7 +253,7 @@ std::vector<ExtrusionPath> order_curved_tops_paths(const std::vector<ExtrusionPa
                 it->second.last = path.polyline.points.back();
             }
         }
-    std::set<size_t> finish_ids;
+    std::set<uint64_t> finish_ids;
     for (const auto &[id, chain] : ends)
         if (chain.connected && chain.first == chain.last) finish_ids.insert(id);
     std::vector<ExtrusionPath> interior, boundary;
@@ -285,8 +285,8 @@ std::vector<ExtrusionPath> order_curved_tops_paths(const std::vector<ExtrusionPa
     ordered.reserve(pieces.size());
     Vec2d from = unscale(start);
     double from_z = 0.;
-    size_t previous_source = size_t(-1);
-    struct Tips { Vec3d first, last; size_t source; };
+    uint64_t previous_source = uint64_t(-1);
+    struct Tips { Vec3d first, last; uint64_t source; };
     std::vector<Tips> tips;
     tips.reserve(pieces.size());
     for (const Piece &piece : pieces)

@@ -23,7 +23,8 @@ struct NonplanarDeferral
         double length;
         std::vector<std::pair<double, int>> breaks;
     };
-    std::vector<std::map<size_t, std::vector<PathPlan>>> layers;
+    using LayerPlans = std::map<uint64_t, std::vector<PathPlan>>;
+    std::vector<LayerPlans> layers;
     size_t conformal_samples { 0 };
     size_t planar_samples    { 0 };
     size_t deferred_samples  { 0 };
@@ -33,7 +34,7 @@ struct NonplanarDeferral
     size_t advanced_paths    { 0 };
 
     bool empty() const { return deferred_paths == 0 && advanced_paths == 0; }
-    const PathPlan* find(size_t layer_id, size_t source_path_id, const Polyline3 &polyline, bool &reversed) const;
+    const PathPlan* find(size_t layer_id, uint64_t source_path_id, const Polyline3 &polyline, bool &reversed) const;
 };
 
 struct NonplanarClearanceModel
